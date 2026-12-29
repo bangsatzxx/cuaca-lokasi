@@ -38,7 +38,9 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Calendar;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -66,6 +68,16 @@ public class MainActivity extends Activity {
     private String lastSunSummary = "";
     private EditText searchInput;
     private LinearLayout searchResults;
+    private LinearLayout weatherPage;
+    private LinearLayout prayerPage;
+    private Button weatherTab;
+    private Button prayerTab;
+    private TextView prayerLocationText;
+    private TextView prayerDateText;
+    private TextView nextPrayerText;
+    private TextView prayerStatusText;
+    private LinearLayout prayerTable;
+    private boolean prayerPageVisible;
 
     private String currentName = "Jakarta";
     private String currentRegion = "DKI Jakarta";
@@ -105,6 +117,24 @@ public class MainActivity extends Activity {
         subtitle.setPadding(0, dp(10), 0, dp(20));
         subtitle.setLineSpacing(0, 1.25f);
         root.addView(subtitle);
+
+        LinearLayout navRow = new LinearLayout(this);
+        navRow.setOrientation(LinearLayout.HORIZONTAL);
+        navRow.setPadding(dp(4), dp(4), dp(4), dp(4));
+        navRow.setBackground(rounded(Color.WHITE, Color.rgb(207, 230, 248), 999));
+        LinearLayout.LayoutParams navParams = matchWrap();
+        navParams.setMargins(0, 0, 0, dp(18));
+        root.addView(navRow, navParams);
+        weatherTab = secondaryButton("Cuaca");
+        prayerTab = secondaryButton("Jadwal Shalat");
+        navRow.addView(weatherTab, weightParams());
+        navRow.addView(prayerTab, weightParams());
+        weatherTab.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { showPage(false); }
+        });
+        prayerTab.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { showPage(true); }
+        });
 
         LinearLayout locationCard = card();
         root.addView(locationCard);
@@ -147,10 +177,14 @@ public class MainActivity extends Activity {
         searchResults.setOrientation(LinearLayout.VERTICAL);
         locationCard.addView(searchResults);
 
+        weatherPage = new LinearLayout(this);
+        weatherPage.setOrientation(LinearLayout.VERTICAL);
+        root.addView(weatherPage, matchWrap());
+
         LinearLayout weatherCard = card();
         LinearLayout.LayoutParams weatherParams = matchWrap();
         weatherParams.setMargins(0, dp(18), 0, 0);
-        root.addView(weatherCard, weatherParams);
+        weatherPage.addView(weatherCard, weatherParams);
 
         temperatureText = text("--°C", 64, Color.rgb(2, 119, 189), true);
         temperatureText.setGravity(Gravity.CENTER);
@@ -185,7 +219,7 @@ public class MainActivity extends Activity {
         LinearLayout eventCard = card();
         LinearLayout.LayoutParams eventParams = matchWrap();
         eventParams.setMargins(0, dp(18), 0, 0);
-        root.addView(eventCard, eventParams);
+        weatherPage.addView(eventCard, eventParams);
         eventCard.addView(text("Event langit di lokasi ini", 20, Color.rgb(12, 47, 74), true));
 
         moonText = text("", 16, Color.rgb(45, 73, 94), false);
@@ -220,7 +254,7 @@ public class MainActivity extends Activity {
         LinearLayout hourlyCard = card();
         LinearLayout.LayoutParams hourlyParams = matchWrap();
         hourlyParams.setMargins(0, dp(18), 0, 0);
-        root.addView(hourlyCard, hourlyParams);
+        weatherPage.addView(hourlyCard, hourlyParams);
         hourlyCard.addView(text("12 jam ke depan", 20, Color.rgb(12, 47, 74), true));
         hourlyTable = new LinearLayout(this);
         hourlyTable.setOrientation(LinearLayout.VERTICAL);
@@ -231,7 +265,7 @@ public class MainActivity extends Activity {
         LinearLayout dailyCard = card();
         LinearLayout.LayoutParams dailyParams = matchWrap();
         dailyParams.setMargins(0, dp(18), 0, 0);
-        root.addView(dailyCard, dailyParams);
+        weatherPage.addView(dailyCard, dailyParams);
         dailyCard.addView(text("7 hari ke depan", 20, Color.rgb(12, 47, 74), true));
         dailyTable = new LinearLayout(this);
         dailyTable.setOrientation(LinearLayout.VERTICAL);
@@ -244,9 +278,60 @@ public class MainActivity extends Activity {
                 13, Color.rgb(100, 125, 145), false);
         source.setPadding(0, dp(20), 0, 0);
         source.setGravity(Gravity.CENTER);
-        root.addView(source);
+        weatherPage.addView(source);
+
+        prayerPage = new LinearLayout(this);
+        prayerPage.setOrientation(LinearLayout.VERTICAL);
+        prayerPage.setVisibility(View.GONE);
+        root.addView(prayerPage, matchWrap());
+
+        LinearLayout prayerCard = card();
+        LinearLayout.LayoutParams prayerCardParams = matchWrap();
+        prayerCardParams.setMargins(0, dp(18), 0, 0);
+        prayerPage.addView(prayerCard, prayerCardParams);
+        prayerCard.addView(text("Jadwal Shalat", 24, Color.rgb(12, 47, 74), true));
+
+        prayerLocationText = text(currentName, 16, Color.rgb(45, 73, 94), true);
+        prayerLocationText.setPadding(0, dp(8), 0, 0);
+        prayerCard.addView(prayerLocationText);
+
+        prayerDateText = text("Memuat tanggal...", 15, Color.rgb(71, 98, 120), false);
+        prayerDateText.setPadding(0, dp(4), 0, dp(16));
+        prayerCard.addView(prayerDateText);
+
+        LinearLayout nextBox = new LinearLayout(this);
+        nextBox.setOrientation(LinearLayout.VERTICAL);
+        nextBox.setPadding(dp(16), dp(14), dp(16), dp(14));
+        nextBox.setBackground(rounded(Color.rgb(232, 245, 233), Color.rgb(165, 214, 167), 18));
+        prayerCard.addView(nextBox, matchWrap());
+        TextView nextLabel = text("SHALAT BERIKUTNYA", 11, Color.rgb(46, 125, 50), true);
+        nextLabel.setLetterSpacing(0.06f);
+        nextBox.addView(nextLabel);
+        nextPrayerText = text("Memuat...", 22, Color.rgb(27, 94, 32), true);
+        nextPrayerText.setPadding(0, dp(5), 0, 0);
+        nextBox.addView(nextPrayerText);
+
+        prayerTable = new LinearLayout(this);
+        prayerTable.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams prayerTableParams = matchWrap();
+        prayerTableParams.setMargins(0, dp(16), 0, 0);
+        prayerCard.addView(prayerTable, prayerTableParams);
+
+        prayerStatusText = text("Metode Kementerian Agama Republik Indonesia · data Aladhan", 13, Color.rgb(100, 125, 145), false);
+        prayerStatusText.setPadding(0, dp(16), 0, 0);
+        prayerStatusText.setLineSpacing(0, 1.3f);
+        prayerCard.addView(prayerStatusText);
+
+        Button refreshPrayerButton = primaryButton("Perbarui jadwal shalat");
+        LinearLayout.LayoutParams refreshPrayerParams = matchWrap();
+        refreshPrayerParams.setMargins(0, dp(16), 0, 0);
+        prayerCard.addView(refreshPrayerButton, refreshPrayerParams);
+        refreshPrayerButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { loadPrayerTimes(); }
+        });
 
         setContentView(scrollView);
+        showPage(false);
         updateLocationLabel();
     }
 
@@ -263,7 +348,10 @@ public class MainActivity extends Activity {
                 .apply();
         updateLocationLabel();
         searchResults.removeAllViews();
-        if (reload) loadWeather();
+        if (reload) {
+            loadWeather();
+            if (prayerPageVisible) loadPrayerTimes();
+        }
     }
 
     private void loadSavedLocation() {
@@ -280,6 +368,194 @@ public class MainActivity extends Activity {
                 ? String.format(Locale.US, "%.3f, %.3f", currentLatitude, currentLongitude)
                 : currentRegion + "  ·  " + String.format(Locale.US, "%.3f, %.3f", currentLatitude, currentLongitude));
         refreshAstronomy(null);
+    }
+
+    private void showPage(boolean prayer) {
+        prayerPageVisible = prayer;
+        if (weatherPage != null) weatherPage.setVisibility(prayer ? View.GONE : View.VISIBLE);
+        if (prayerPage != null) prayerPage.setVisibility(prayer ? View.VISIBLE : View.GONE);
+        styleTab(weatherTab, !prayer);
+        styleTab(prayerTab, prayer);
+        if (prayer) loadPrayerTimes();
+    }
+
+    private void styleTab(Button button, boolean selected) {
+        if (button == null) return;
+        button.setTextColor(selected ? Color.WHITE : Color.rgb(12, 47, 74));
+        button.setBackground(rounded(
+                selected ? Color.rgb(2, 119, 189) : Color.rgb(240, 248, 255),
+                selected ? Color.rgb(2, 119, 189) : Color.rgb(186, 214, 240),
+                999));
+    }
+
+    private void loadPrayerTimes() {
+        if (prayerTable == null) return;
+        prayerLocationText.setText(currentName);
+        prayerStatusText.setText("Memuat jadwal shalat untuk " + currentName + "...");
+        final String nameSnapshot = currentName;
+        final double latitudeSnapshot = currentLatitude;
+        final double longitudeSnapshot = currentLongitude;
+        final String dateKey = new SimpleDateFormat("dd-MM-yyyy", Locale.US).format(new Date());
+
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String url = "https://api.aladhan.com/v1/timings/" + dateKey
+                            + "?latitude=" + latitudeSnapshot
+                            + "&longitude=" + longitudeSnapshot
+                            + "&method=20";
+                    String json = fetch(url);
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putString("prayer_cache", json)
+                            .putString("prayer_cache_key", nameSnapshot + "|" + dateKey)
+                            .apply();
+                    showPrayerData(nameSnapshot, json, false);
+                } catch (final Exception error) {
+                    SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+                    String cache = prefs.getString("prayer_cache", "");
+                    String cacheKey = prefs.getString("prayer_cache_key", "");
+                    if (cache != null && !cache.isEmpty()
+                            && (nameSnapshot + "|" + dateKey).equals(cacheKey)) {
+                        showPrayerData(nameSnapshot, cache, true);
+                    } else {
+                        mainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                prayerDateText.setText("Jadwal belum tersedia");
+                                nextPrayerText.setText("Cek koneksi internet");
+                                prayerStatusText.setText("Gagal memuat jadwal shalat. Cek internet lalu perbarui.");
+                            }
+                        });
+                    }
+                }
+            }
+        });
+    }
+
+    private void showPrayerData(final String nameSnapshot, String json, final boolean fromCache) {
+        try {
+            JSONObject root = new JSONObject(json);
+            JSONObject data = root.getJSONObject("data");
+            JSONObject timings = data.getJSONObject("timings");
+            JSONObject hijri = data.getJSONObject("date").getJSONObject("hijri");
+            JSONObject meta = data.optJSONObject("meta");
+            final String timezone = meta == null ? TimeZone.getDefault().getID() : meta.optString("timezone", TimeZone.getDefault().getID());
+            final String hijriDate = hijri.optString("day", "") + " "
+                    + hijri.getJSONObject("month").optString("en", "") + " "
+                    + hijri.optString("year", "") + " H";
+            final String gregorianDate = new SimpleDateFormat("EEEE, d MMMM yyyy", new Locale("id", "ID")).format(new Date());
+
+            String[][] definitions = {
+                    {"Imsak", "Imsak"},
+                    {"Subuh", "Fajr"},
+                    {"Terbit", "Sunrise"},
+                    {"Dzuhur", "Dhuhr"},
+                    {"Ashar", "Asr"},
+                    {"Maghrib", "Maghrib"},
+                    {"Isya", "Isha"}
+            };
+            final List<String[]> rows = new ArrayList<>();
+            for (String[] definition : definitions) {
+                rows.add(new String[]{definition[0], cleanPrayerTime(timings.optString(definition[1], "-"))});
+            }
+
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (!nameSnapshot.equals(currentName)) return;
+                    prayerLocationText.setText(currentName);
+                    prayerDateText.setText(gregorianDate + "\n" + hijriDate + " · " + timezone);
+                    renderPrayerTable(rows, timezone);
+                    prayerStatusText.setText((fromCache ? "Menampilkan jadwal tersimpan. " : "")
+                            + "Metode Kementerian Agama Republik Indonesia · data Aladhan. "
+                            + "Jadwal masjid setempat bisa berbeda 1–2 menit karena ihtiyati.");
+                }
+            });
+        } catch (Exception error) {
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    prayerStatusText.setText("Data jadwal shalat tidak bisa dibaca.");
+                }
+            });
+        }
+    }
+
+    private String cleanPrayerTime(String value) {
+        if (value == null) return "-";
+        String cleaned = value.trim();
+        int space = cleaned.indexOf(' ');
+        if (space > 0) cleaned = cleaned.substring(0, space);
+        return cleaned.replace(':', '.');
+    }
+
+    private void renderPrayerTable(List<String[]> rows, String timezone) {
+        prayerTable.removeAllViews();
+        prayerTable.setBackground(rounded(Color.WHITE, Color.rgb(207, 230, 248), 16));
+        prayerTable.setPadding(dp(6), dp(4), dp(6), dp(4));
+
+        Calendar now = Calendar.getInstance(TimeZone.getTimeZone(timezone));
+        int nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        int nextIndex = -1;
+        int nextMinutes = -1;
+        for (int i = 0; i < rows.size(); i++) {
+            String name = rows.get(i)[0];
+            if ("Imsak".equals(name) || "Terbit".equals(name)) continue;
+            int minutes = parseClockMinutes(rows.get(i)[1]);
+            if (minutes > nowMinutes) {
+                nextIndex = i;
+                nextMinutes = minutes;
+                break;
+            }
+        }
+        if (nextIndex >= 0) {
+            int remaining = nextMinutes - nowMinutes;
+            nextPrayerText.setText(rows.get(nextIndex)[0] + " pukul " + rows.get(nextIndex)[1]
+                    + "\n" + formatRemaining(remaining) + " lagi");
+        } else {
+            nextPrayerText.setText("Subuh besok\nJadwal hari ini sudah selesai");
+        }
+
+        for (int i = 0; i < rows.size(); i++) {
+            if (i > 0) {
+                View divider = new View(this);
+                divider.setBackgroundColor(Color.rgb(226, 238, 248));
+                prayerTable.addView(divider, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+            }
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(12), dp(12), dp(12));
+            if (i == nextIndex) {
+                row.setBackgroundColor(Color.rgb(232, 245, 233));
+            } else if (i % 2 == 1) {
+                row.setBackgroundColor(Color.rgb(248, 252, 255));
+            }
+            TextView nameView = text(rows.get(i)[0], 16, Color.rgb(12, 47, 74), i == nextIndex);
+            TextView timeView = text(rows.get(i)[1], 17, Color.rgb(2, 119, 189), true);
+            timeView.setGravity(Gravity.END);
+            row.addView(nameView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(timeView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            prayerTable.addView(row, matchWrap());
+        }
+    }
+
+    private int parseClockMinutes(String value) {
+        try {
+            String[] parts = value.replace('.', ':').split(":");
+            return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+        } catch (Exception error) {
+            return -1;
+        }
+    }
+
+    private String formatRemaining(int minutes) {
+        if (minutes < 60) return minutes + " menit";
+        int hours = minutes / 60;
+        int rest = minutes % 60;
+        return rest == 0 ? hours + " jam" : hours + " jam " + rest + " menit";
     }
 
     private void loadWeather() {

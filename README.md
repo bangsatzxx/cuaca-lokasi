@@ -15,6 +15,7 @@ APK siap install tersedia di halaman **Releases** repository ini.
 - Fase Bulan, iluminasi, purnama/bulan baru berikutnya
 - Gerhana terdekat dan peluang terlihat dari lokasi
 - Matahari terbit/terbenam dan fun fact langit
+- Halaman jadwal shalat berdasarkan lokasi dengan metode Kementerian Agama RI (data Aladhan)
 - Data cuaca dari Open-Meteo
 
 Prakiraan model ini bukan peringatan resmi BMKG.
