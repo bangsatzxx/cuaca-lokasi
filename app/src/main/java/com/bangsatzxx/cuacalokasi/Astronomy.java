@@ -77,26 +77,87 @@ final class Astronomy {
         return builder.toString();
     }
 
-    static String funFact(int index, double latitude, String locationName) {
-        String[] facts = {
-                "Bulan selalu menunjukkan sisi yang hampir sama ke Bumi karena periode rotasinya sama dengan periode orbitnya. Sisi jauhnya bukan selalu gelap, hanya tidak menghadap kita.",
-                "Gerhana Matahari total bisa terjadi karena Matahari sekitar 400 kali lebih lebar dari Bulan, tetapi juga sekitar 400 kali lebih jauh. Kebetulan kosmik yang rapi banget.",
-                "Petir bisa memanaskan udara di sekitarnya sampai sekitar 30.000 kelvin, kira-kira lima kali lebih panas dari permukaan Matahari.",
-                "Bau tanah setelah hujan disebut petrichor. Salah satu sumbernya adalah geosmin, senyawa yang dibuat bakteri tanah dan terangkat bersama aerosol saat hujan turun.",
-                "Awan cumulus yang kelihatan ringan bisa mengandung ratusan ton air. Ia tetap melayang karena tetesannya sangat kecil dan udara naik terus menopangnya.",
-                "Bulan menjauh dari Bumi sekitar 3,8 cm per tahun. Dulu Bulan tampak lebih besar di langit, dan jauh di masa depan gerhana Matahari total akan makin langka.",
-                "Saat gerhana Bulan total, Bulan bisa tampak merah karena atmosfer Bumi membelokkan cahaya Matahari berwarna merah ke permukaan Bulan.",
-                "Hujan tidak selalu sampai ke tanah. Tirai hujan yang menguap di udara disebut virga, dan itu salah satu tanda yang bisa dibaca dari bentuk awan.",
-                "Di dekat khatulistiwa, lama siang dan malam relatif seimbang sepanjang tahun dibanding daerah lintang tinggi.",
-                "Pelangi sebenarnya lingkaran penuh. Dari permukaan tanah kita biasanya hanya melihat busurnya karena horizon memotong bagian bawah lingkaran.",
-                "Fase Bulan yang sama terlihat dari seluruh Bumi pada malam yang sama, tetapi orientasi sabitnya bisa tampak berbeda antara belahan Bumi utara dan selatan.",
-                "Satu siklus fase Bulan berlangsung sekitar 29,53 hari. Karena itu tanggal purnama bergeser sekitar 11 hari lebih awal setiap tahun kalender."
-        };
 
-        if (Math.abs(latitude) < 10 && index % 5 == 0) {
-            return "Fun fact lokasi: " + locationName + " berada di lintang rendah, jadi Matahari bisa lewat hampir tepat di atas kepala pada waktu-waktu tertentu dan bayangan tengah hari jadi sangat pendek.";
+
+    static double moonIlluminationPercent(long nowMillis) {
+        double fraction = moonAgeDays(nowMillis) / SYNODIC_MONTH;
+        return (1.0 - Math.cos(2.0 * Math.PI * fraction)) / 2.0 * 100.0;
+    }
+
+    /** Kalender langit: milestone Bulan, puncak hujan meteor tahunan, gerhana, event musim. */
+    static String calendarSummary(long nowMillis, double latitude, double longitude) {
+        java.util.List<long[]> times = new java.util.ArrayList<>();
+        java.util.List<String> labels = new java.util.ArrayList<>();
+
+        // Milestone fase Bulan berikutnya (perkiraan dari umur Bulan).
+        double age = moonAgeDays(nowMillis);
+        double[] milestoneAges = {0, SYNODIC_MONTH * 0.25, SYNODIC_MONTH * 0.5, SYNODIC_MONTH * 0.75};
+        String[] milestoneNames = {"Bulan baru", "Kuartal pertama", "Purnama", "Kuartal terakhir"};
+        for (int cycle = 0; cycle < 3; cycle++) {
+            for (int i = 0; i < milestoneAges.length; i++) {
+                double delta = positiveModulo(milestoneAges[i] - age, SYNODIC_MONTH) + cycle * SYNODIC_MONTH;
+                if (delta < 0.5) continue;
+                long when = nowMillis + Math.round(delta * 86400000.0);
+                times.add(new long[]{when});
+                labels.add(milestoneNames[i] + " (perkiraan)");
+            }
         }
-        return "Fun fact: " + facts[Math.abs(index) % facts.length];
+
+        // Puncak hujan meteor tahunan (tanggal katalog umum, bisa geser ±1 hari).
+        Object[][] showers = {
+                {"Quadrantid", 1, 3}, {"Lyrid", 4, 22}, {"Eta Aquariid", 5, 6},
+                {"Delta Aquariid Selatan", 7, 30}, {"Perseid", 8, 12},
+                {"Orionid", 10, 21}, {"Leonid", 11, 17}, {"Geminid", 12, 14},
+                {"Ursid", 12, 22}
+        };
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(nowMillis);
+        int year = cal.get(Calendar.YEAR);
+        for (int y = year; y <= year + 1; y++) {
+            for (Object[] shower : showers) {
+                Calendar peak = Calendar.getInstance();
+                peak.clear();
+                peak.set(y, (Integer) shower[1] - 1, (Integer) shower[2], 2, 0, 0);
+                long when = peak.getTimeInMillis();
+                if (when < nowMillis - 86400000L) continue;
+                times.add(new long[]{when});
+                labels.add("Puncak hujan meteor " + shower[0]
+                        + " (paling baik setelah tengah malam, jauh dari lampu kota)");
+            }
+        }
+
+        for (Eclipse eclipse : allEclipses()) {
+            if (eclipse.greatestUtcMillis < nowMillis - 12L * 3600000L) continue;
+            times.add(new long[]{eclipse.greatestUtcMillis});
+            labels.add(eclipse.name + " — " + eclipse.visibilityNote(latitude, longitude));
+        }
+
+        // Urutkan berdasarkan waktu (selection sort sederhana, daftar kecil).
+        for (int i = 0; i < times.size(); i++) {
+            int min = i;
+            for (int j = i + 1; j < times.size(); j++) {
+                if (times.get(j)[0] < times.get(min)[0]) min = j;
+            }
+            if (min != i) {
+                long[] tmpT = times.get(i); times.set(i, times.get(min)); times.set(min, tmpT);
+                String tmpL = labels.get(i); labels.set(i, labels.get(min)); labels.set(min, tmpL);
+            }
+        }
+
+        StringBuilder builder = new StringBuilder();
+        int shown = 0;
+        for (int i = 0; i < times.size() && shown < 9; i++) {
+            long when = times.get(i)[0];
+            long days = Math.max(0, (when - nowMillis + 86399999L) / 86400000L);
+            if (shown > 0) builder.append("\n\n");
+            builder.append("• ").append(labels.get(i))
+                    .append("\n  ").append(formatDate(when))
+                    .append(days == 0 ? " · hari ini" : " · sekitar " + days + " hari lagi");
+            shown++;
+        }
+        if (shown == 0) builder.append("Belum ada event langit terdekat di katalog.");
+        builder.append("\n\nCatatan: tanggal hujan meteor adalah puncak tahunan katalog dan bisa bergeser sekitar satu hari; konjungsi planet tidak ditampilkan karena butuh efemeris presisi.");
+        return builder.toString();
     }
 
     private static double moonAgeDays(long nowMillis) {
@@ -143,8 +204,8 @@ final class Astronomy {
         return "";
     }
 
-    private static Eclipse nextEclipse(long nowMillis) {
-        Eclipse[] eclipses = {
+    private static Eclipse[] allEclipses() {
+        return new Eclipse[]{
                 new Eclipse("Gerhana Matahari cincin", utc(2027, 2, 6, 16, 0), true, 0),
                 new Eclipse("Gerhana Bulan penumbra", utc(2027, 2, 20, 23, 13), false, 3),
                 new Eclipse("Gerhana Bulan penumbra", utc(2027, 7, 18, 16, 3), false, 1),
@@ -156,7 +217,10 @@ final class Astronomy {
                 new Eclipse("Gerhana Matahari total", utc(2028, 7, 22, 2, 56), true, 4),
                 new Eclipse("Gerhana Bulan total", utc(2028, 12, 31, 16, 52), false, 1)
         };
-        for (Eclipse eclipse : eclipses) {
+    }
+
+    private static Eclipse nextEclipse(long nowMillis) {
+        for (Eclipse eclipse : allEclipses()) {
             if (eclipse.greatestUtcMillis >= nowMillis - 12L * 3600000L) return eclipse;
         }
         return null;

@@ -10,7 +10,7 @@ OUTPUT_APK="${1:-$PROJECT_DIR/Cuaca-Lokasi.apk}"
 KEYSTORE="$PROJECT_DIR/debug.keystore"
 
 rm -rf "$BUILD_DIR"
-mkdir -p "$BUILD_DIR/compiled-res" "$BUILD_DIR/classes" "$BUILD_DIR/dex"
+mkdir -p "$BUILD_DIR/compiled-res" "$BUILD_DIR/classes" "$BUILD_DIR/dex" "$BUILD_DIR/generated"
 
 "$BUILD_TOOLS/aapt2" compile --dir "$PROJECT_DIR/app/src/main/res" -o "$BUILD_DIR/compiled-res/res.zip"
 "$BUILD_TOOLS/aapt2" link \
@@ -20,12 +20,11 @@ mkdir -p "$BUILD_DIR/compiled-res" "$BUILD_DIR/classes" "$BUILD_DIR/dex"
   --java "$BUILD_DIR/generated" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 4 \
-  --version-name 1.3 \
+  --version-code 5 \
+  --version-name 2.0 \
   "$BUILD_DIR/compiled-res/res.zip"
 
-mkdir -p "$BUILD_DIR/generated"
-find "$PROJECT_DIR/app/src/main/java" -name '*.java' > "$BUILD_DIR/sources.txt"
+find "$PROJECT_DIR/app/src/main/java" "$BUILD_DIR/generated" -name '*.java' > "$BUILD_DIR/sources.txt"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM" \
   -d "$BUILD_DIR/classes" @"$BUILD_DIR/sources.txt"
 
