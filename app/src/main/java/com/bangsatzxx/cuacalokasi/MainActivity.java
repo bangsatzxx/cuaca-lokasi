@@ -36,6 +36,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -52,9 +53,12 @@ public class MainActivity extends Activity {
     private TextView statusText;
     private TextView temperatureText;
     private TextView conditionText;
-    private TextView detailText;
-    private TextView hourlyText;
-    private TextView dailyText;
+    private TextView feelsLikeText;
+    private TextView humidityText;
+    private TextView windText;
+    private TextView rainChanceText;
+    private LinearLayout hourlyTable;
+    private LinearLayout dailyTable;
     private TextView moonText;
     private TextView skyEventText;
     private TextView funFactText;
@@ -63,10 +67,10 @@ public class MainActivity extends Activity {
     private EditText searchInput;
     private LinearLayout searchResults;
 
-    private String currentName = "Bakti Jaya, Setu";
-    private String currentRegion = "Tangerang Selatan, Banten";
-    private double currentLatitude = -6.424;
-    private double currentLongitude = 106.682;
+    private String currentName = "Jakarta";
+    private String currentRegion = "DKI Jakarta";
+    private double currentLatitude = -6.200;
+    private double currentLongitude = 106.816;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,11 +96,11 @@ public class MainActivity extends Activity {
         root.setPadding(dp(22), dp(28), dp(22), dp(28));
         scrollView.addView(root);
 
-        TextView title = text("Cuaca Lokasi", 38, Color.rgb(12, 47, 74), true);
+        TextView title = text("Cuaca Lokasi", 34, Color.rgb(12, 47, 74), true);
         root.addView(title);
 
         TextView subtitle = text(
-                "Cuaca sekarang, per jam, dan 7 hari ke depan berdasarkan lokasi pilihan atau GPS HP kamu.",
+                "Cuaca dan event langit berdasarkan GPS atau lokasi yang kamu cari.",
                 16, Color.rgb(71, 98, 120), false);
         subtitle.setPadding(0, dp(10), 0, dp(20));
         subtitle.setLineSpacing(0, 1.25f);
@@ -112,29 +116,10 @@ public class MainActivity extends Activity {
         statusText.setPadding(0, dp(4), 0, dp(16));
         locationCard.addView(statusText);
 
-        LinearLayout quickRow = new LinearLayout(this);
-        quickRow.setOrientation(LinearLayout.HORIZONTAL);
-        locationCard.addView(quickRow);
-
-        Button gpsButton = smallButton("GPS saya");
-        Button baktiButton = smallButton("Bakti Jaya");
-        Button susukanButton = smallButton("Susukan");
-        quickRow.addView(gpsButton, weightParams());
-        quickRow.addView(baktiButton, weightParams());
-        quickRow.addView(susukanButton, weightParams());
-
+        Button gpsButton = primaryButton("◎  Pakai lokasi GPS saya");
+        locationCard.addView(gpsButton, matchWrap());
         gpsButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { useGps(); }
-        });
-        baktiButton.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                setLocation("Bakti Jaya, Setu", "Tangerang Selatan, Banten", -6.424, 106.682, true);
-            }
-        });
-        susukanButton.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                setLocation("Susukan, Banjarnegara", "Jawa Tengah", -7.472, 109.416, true);
-            }
         });
 
         LinearLayout searchRow = new LinearLayout(this);
@@ -175,11 +160,19 @@ public class MainActivity extends Activity {
         conditionText.setGravity(Gravity.CENTER);
         weatherCard.addView(conditionText);
 
-        detailText = text("", 16, Color.rgb(71, 98, 120), false);
-        detailText.setGravity(Gravity.CENTER);
-        detailText.setPadding(0, dp(14), 0, dp(4));
-        detailText.setLineSpacing(0, 1.35f);
-        weatherCard.addView(detailText);
+        LinearLayout metricRowOne = new LinearLayout(this);
+        metricRowOne.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams metricRowParams = matchWrap();
+        metricRowParams.setMargins(0, dp(18), 0, dp(10));
+        weatherCard.addView(metricRowOne, metricRowParams);
+        feelsLikeText = addMetric(metricRowOne, "Terasa seperti");
+        humidityText = addMetric(metricRowOne, "Kelembapan");
+
+        LinearLayout metricRowTwo = new LinearLayout(this);
+        metricRowTwo.setOrientation(LinearLayout.HORIZONTAL);
+        weatherCard.addView(metricRowTwo, matchWrap());
+        windText = addMetric(metricRowTwo, "Angin");
+        rainChanceText = addMetric(metricRowTwo, "Peluang hujan 3 jam");
 
         Button refreshButton = primaryButton("Perbarui cuaca");
         LinearLayout.LayoutParams refreshParams = matchWrap();
@@ -229,20 +222,22 @@ public class MainActivity extends Activity {
         hourlyParams.setMargins(0, dp(18), 0, 0);
         root.addView(hourlyCard, hourlyParams);
         hourlyCard.addView(text("12 jam ke depan", 20, Color.rgb(12, 47, 74), true));
-        hourlyText = text("Memuat...", 16, Color.rgb(45, 73, 94), false);
-        hourlyText.setPadding(0, dp(12), 0, 0);
-        hourlyText.setLineSpacing(0, 1.45f);
-        hourlyCard.addView(hourlyText);
+        hourlyTable = new LinearLayout(this);
+        hourlyTable.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams hourlyTableParams = matchWrap();
+        hourlyTableParams.setMargins(0, dp(14), 0, 0);
+        hourlyCard.addView(hourlyTable, hourlyTableParams);
 
         LinearLayout dailyCard = card();
         LinearLayout.LayoutParams dailyParams = matchWrap();
         dailyParams.setMargins(0, dp(18), 0, 0);
         root.addView(dailyCard, dailyParams);
         dailyCard.addView(text("7 hari ke depan", 20, Color.rgb(12, 47, 74), true));
-        dailyText = text("Memuat...", 16, Color.rgb(45, 73, 94), false);
-        dailyText.setPadding(0, dp(12), 0, 0);
-        dailyText.setLineSpacing(0, 1.45f);
-        dailyCard.addView(dailyText);
+        dailyTable = new LinearLayout(this);
+        dailyTable.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams dailyTableParams = matchWrap();
+        dailyTableParams.setMargins(0, dp(14), 0, 0);
+        dailyCard.addView(dailyTable, dailyTableParams);
 
         TextView source = text(
                 "Data cuaca: Open-Meteo. Ini prakiraan model, bukan peringatan resmi BMKG.",
@@ -312,9 +307,16 @@ public class MainActivity extends Activity {
                             if (!nameSnapshot.equals(currentName)) return;
                             temperatureText.setText(weather.temperature);
                             conditionText.setText(weather.condition);
-                            detailText.setText(weather.details);
-                            hourlyText.setText(weather.hourly);
-                            dailyText.setText(weather.daily);
+                            feelsLikeText.setText(weather.feelsLike);
+                            humidityText.setText(weather.humidity);
+                            windText.setText(weather.wind);
+                            rainChanceText.setText(weather.rainChance);
+                            renderTable(hourlyTable,
+                                    new String[]{"Jam", "Suhu", "Hujan", "Kondisi"},
+                                    weather.hourlyRows);
+                            renderTable(dailyTable,
+                                    new String[]{"Hari", "Min–maks", "Hujan", "Kondisi"},
+                                    weather.dailyRows);
                             updateLocationLabel();
                             refreshAstronomy(weather.sun);
                         }
@@ -325,7 +327,10 @@ public class MainActivity extends Activity {
                         public void run() {
                             statusText.setText("Gagal memuat cuaca. Cek internet lalu perbarui.");
                             conditionText.setText("Data belum tersedia");
-                            detailText.setText(error.getClass().getSimpleName());
+                            feelsLikeText.setText("-");
+                            humidityText.setText("-");
+                            windText.setText("-");
+                            rainChanceText.setText("-");
                         }
                     });
                 }
@@ -344,16 +349,16 @@ public class MainActivity extends Activity {
         view.condition = weatherLabel(current.optInt("weather_code", -1));
 
         int rainChance = maxRainChanceNextHours(current.optString("time", ""), hourly, 4);
-        view.details = "Terasa seperti " + formatNumber(current.optDouble("apparent_temperature", Double.NaN), 1) + "°C"
-                + "\nKelembapan " + formatNumber(current.optDouble("relative_humidity_2m", Double.NaN), 0) + "%"
-                + "  ·  Angin " + formatNumber(current.optDouble("wind_speed_10m", Double.NaN), 0)
-                + " km/jam dari " + windDirection(current.optDouble("wind_direction_10m", Double.NaN)).toLowerCase(Locale.ROOT)
-                + "\nPeluang hujan maks. 3 jam: " + (rainChance < 0 ? "-" : rainChance + "%")
-                + "  ·  Hujan sekarang " + formatNumber(current.optDouble("precipitation", 0), 1) + " mm";
+        view.feelsLike = formatNumber(current.optDouble("apparent_temperature", Double.NaN), 1) + "°C";
+        view.humidity = formatNumber(current.optDouble("relative_humidity_2m", Double.NaN), 0) + "%";
+        view.wind = formatNumber(current.optDouble("wind_speed_10m", Double.NaN), 0) + " km/jam\n"
+                + windDirection(current.optDouble("wind_direction_10m", Double.NaN)).toLowerCase(Locale.ROOT);
+        view.rainChance = (rainChance < 0 ? "-" : rainChance + "%") + "\n"
+                + formatNumber(current.optDouble("precipitation", 0), 1) + " mm sekarang";
 
         view.sun = buildSunSummary(daily);
-        view.hourly = buildHourly(current.optString("time", ""), hourly);
-        view.daily = buildDaily(daily);
+        view.hourlyRows = buildHourlyRows(current.optString("time", ""), hourly);
+        view.dailyRows = buildDailyRows(daily);
         return view;
     }
 
@@ -394,41 +399,41 @@ public class MainActivity extends Activity {
         return "Matahari terbit " + sunriseTime + " · terbenam " + sunsetTime + " waktu lokasi.";
     }
 
-    private String buildHourly(String currentTime, JSONObject hourly) {
+    private List<String[]> buildHourlyRows(String currentTime, JSONObject hourly) {
         JSONArray times = hourly.optJSONArray("time");
         JSONArray temperatures = hourly.optJSONArray("temperature_2m");
         JSONArray probabilities = hourly.optJSONArray("precipitation_probability");
         JSONArray codes = hourly.optJSONArray("weather_code");
-        if (times == null || temperatures == null) return "Data per jam tidak tersedia.";
+        List<String[]> rows = new ArrayList<>();
+        if (times == null || temperatures == null) return rows;
 
         int start = findHourIndex(currentTime, times);
-        StringBuilder builder = new StringBuilder();
         for (int i = start; i < Math.min(times.length(), start + 12); i++) {
             String time = times.optString(i, "");
             String hour = time.length() >= 16 ? time.substring(11, 16).replace(':', '.') : time;
             int probability = probabilities == null || probabilities.isNull(i) ? -1 : probabilities.optInt(i, -1);
             int code = codes == null ? -1 : codes.optInt(i, -1);
-            if (builder.length() > 0) builder.append('\n');
-            builder.append(hour)
-                    .append("  ·  ")
-                    .append(formatNumber(temperatures.optDouble(i, Double.NaN), 0)).append("°C")
-                    .append("  ·  hujan ").append(probability < 0 ? "-" : probability + "%")
-                    .append("  ·  ").append(weatherLabel(code));
+            rows.add(new String[]{
+                    hour,
+                    formatNumber(temperatures.optDouble(i, Double.NaN), 0) + "°C",
+                    probability < 0 ? "-" : probability + "%",
+                    weatherLabel(code)
+            });
         }
-        return builder.toString();
+        return rows;
     }
 
-    private String buildDaily(JSONObject daily) {
+    private List<String[]> buildDailyRows(JSONObject daily) {
         JSONArray times = daily.optJSONArray("time");
         JSONArray codes = daily.optJSONArray("weather_code");
         JSONArray maxTemperatures = daily.optJSONArray("temperature_2m_max");
         JSONArray minTemperatures = daily.optJSONArray("temperature_2m_min");
         JSONArray probabilities = daily.optJSONArray("precipitation_probability_max");
+        List<String[]> rows = new ArrayList<>();
         if (times == null || maxTemperatures == null || minTemperatures == null) {
-            return "Data harian tidak tersedia.";
+            return rows;
         }
 
-        StringBuilder builder = new StringBuilder();
         SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         SimpleDateFormat outputFormat = new SimpleDateFormat("EEE, d MMM", new Locale("id", "ID"));
         for (int i = 0; i < times.length(); i++) {
@@ -441,15 +446,15 @@ public class MainActivity extends Activity {
             }
             int probability = probabilities == null || probabilities.isNull(i) ? -1 : probabilities.optInt(i, -1);
             int code = codes == null ? -1 : codes.optInt(i, -1);
-            if (builder.length() > 0) builder.append('\n');
-            builder.append(dateLabel)
-                    .append("  ·  ")
-                    .append(formatNumber(minTemperatures.optDouble(i, Double.NaN), 0)).append("–")
-                    .append(formatNumber(maxTemperatures.optDouble(i, Double.NaN), 0)).append("°C")
-                    .append("  ·  hujan ").append(probability < 0 ? "-" : probability + "%")
-                    .append("  ·  ").append(weatherLabel(code));
+            rows.add(new String[]{
+                    dateLabel,
+                    formatNumber(minTemperatures.optDouble(i, Double.NaN), 0) + "–"
+                            + formatNumber(maxTemperatures.optDouble(i, Double.NaN), 0) + "°C",
+                    probability < 0 ? "-" : probability + "%",
+                    weatherLabel(code)
+            });
         }
-        return builder.toString();
+        return rows;
     }
 
     private int findHourIndex(String currentTime, JSONArray times) {
@@ -734,6 +739,71 @@ public class MainActivity extends Activity {
         return "";
     }
 
+    private TextView addMetric(LinearLayout row, String label) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(12), dp(14), dp(12));
+        box.setBackground(rounded(Color.rgb(240, 248, 255), Color.rgb(207, 230, 248), 16));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        params.setMargins(dp(4), 0, dp(4), 0);
+        row.addView(box, params);
+
+        TextView labelView = text(label.toUpperCase(Locale.ROOT), 11, Color.rgb(100, 125, 145), true);
+        labelView.setLetterSpacing(0.06f);
+        box.addView(labelView);
+
+        TextView valueView = text("-", 17, Color.rgb(12, 47, 74), true);
+        valueView.setPadding(0, dp(5), 0, 0);
+        valueView.setLineSpacing(0, 1.2f);
+        box.addView(valueView);
+        return valueView;
+    }
+
+    private void renderTable(LinearLayout table, String[] headers, List<String[]> rows) {
+        table.removeAllViews();
+        table.setBackground(rounded(Color.WHITE, Color.rgb(207, 230, 248), 16));
+        table.setPadding(dp(6), dp(4), dp(6), dp(4));
+        addTableRow(table, headers, true, false);
+        if (rows == null || rows.isEmpty()) {
+            addTableRow(table, new String[]{"-", "-", "-", "Data belum tersedia"}, false, true);
+            return;
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            addTableRow(table, rows.get(i), false, i % 2 == 1);
+        }
+    }
+
+    private void addTableRow(LinearLayout table, String[] values, boolean header, boolean alternate) {
+        if (table.getChildCount() > 0) {
+            View divider = new View(this);
+            divider.setBackgroundColor(Color.rgb(226, 238, 248));
+            table.addView(divider, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+        }
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(10), dp(8), dp(10));
+        if (header) {
+            row.setBackgroundColor(Color.rgb(224, 242, 254));
+        } else if (alternate) {
+            row.setBackgroundColor(Color.rgb(248, 252, 255));
+        }
+
+        float[] weights = {1.15f, 0.95f, 0.75f, 1.55f};
+        for (int i = 0; i < values.length; i++) {
+            TextView cell = text(values[i], header ? 12 : 14,
+                    header ? Color.rgb(71, 98, 120) : Color.rgb(45, 73, 94),
+                    header || i == 1);
+            cell.setGravity(i == 3 ? Gravity.START : Gravity.CENTER);
+            cell.setPadding(dp(4), 0, dp(4), 0);
+            cell.setLineSpacing(0, 1.15f);
+            if (header) cell.setLetterSpacing(0.04f);
+            row.addView(cell, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weights[i]));
+        }
+        table.addView(row, matchWrap());
+    }
+
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -748,7 +818,9 @@ public class MainActivity extends Activity {
         view.setText(value);
         view.setTextSize(sizeSp);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        view.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif",
+                bold ? Typeface.BOLD : Typeface.NORMAL));
+        view.setLetterSpacing(0.01f);
         return view;
     }
 
@@ -757,7 +829,7 @@ public class MainActivity extends Activity {
         button.setText(label);
         button.setAllCaps(false);
         button.setTextSize(16);
-        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         button.setTextColor(Color.WHITE);
         button.setBackground(rounded(Color.rgb(2, 119, 189), Color.rgb(2, 119, 189), 999));
         button.setMinHeight(dp(52));
@@ -809,9 +881,12 @@ public class MainActivity extends Activity {
     private static class WeatherView {
         String temperature;
         String condition;
-        String details;
-        String hourly;
-        String daily;
+        String feelsLike;
+        String humidity;
+        String wind;
+        String rainChance;
+        List<String[]> hourlyRows;
+        List<String[]> dailyRows;
         String sun;
     }
 }

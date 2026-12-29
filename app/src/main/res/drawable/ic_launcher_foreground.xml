@@ -4,10 +4,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Matahari -->
     <path
         android:fillColor="#FFD54F"
-        android:pathData="M38,24 a15,15 0 1,0 0.01,0z" />
+        android:pathData="M37,22 a14,14 0 1,0 0.01,0z" />
+    <!-- Awan -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,78 a15,15 0 0,1 2,-29.8 a21,21 0 0,1 39,-5.4 A16,16 0 0,1 78,78z" />
+        android:pathData="M27,74 a14,14 0 0,1 2,-27.7 a20,20 0 0,1 37,-5 A15,15 0 0,1 75,74z" />
+    <!-- Pin lokasi -->
+    <path
+        android:fillColor="#FF7043"
+        android:pathData="M72,48 C64,48 58,54 58,62 C58,72 72,86 72,86 C72,86 86,72 86,62 C86,54 80,48 72,48z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72,56 a6,6 0 1,0 0.01,0z" />
 </vector>

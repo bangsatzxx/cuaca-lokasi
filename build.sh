@@ -20,8 +20,8 @@ mkdir -p "$BUILD_DIR/compiled-res" "$BUILD_DIR/classes" "$BUILD_DIR/dex"
   --java "$BUILD_DIR/generated" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 2 \
-  --version-name 1.1 \
+  --version-code 3 \
+  --version-name 1.2 \
   "$BUILD_DIR/compiled-res/res.zip"
 
 mkdir -p "$BUILD_DIR/generated"

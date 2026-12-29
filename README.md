@@ -1,6 +1,6 @@
 # Cuaca Lokasi
 
-Aplikasi Android sederhana untuk melihat cuaca dan event langit berdasarkan lokasi GPS, lokasi cepat Bakti Jaya/Susukan, atau pencarian kota/kecamatan.
+Aplikasi Android sederhana untuk melihat cuaca dan event langit berdasarkan lokasi GPS, pencarian kota/kecamatan.
 
 ## Download
 
@@ -11,7 +11,7 @@ APK siap install tersedia di halaman **Releases** repository ini.
 - Cuaca sekarang: suhu, kondisi, rasa suhu, kelembapan, angin, dan peluang hujan 3 jam
 - Prakiraan 12 jam ke depan
 - Prakiraan 7 hari ke depan
-- GPS HP, pencarian lokasi, dan penyimpanan lokasi terakhir
+- GPS HP atau pencarian lokasi, dan penyimpanan lokasi terakhir
 - Fase Bulan, iluminasi, purnama/bulan baru berikutnya
 - Gerhana terdekat dan peluang terlihat dari lokasi
 - Matahari terbit/terbenam dan fun fact langit
