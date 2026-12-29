@@ -20,8 +20,8 @@ mkdir -p "$BUILD_DIR/compiled-res" "$BUILD_DIR/classes" "$BUILD_DIR/dex" "$BUILD
   --java "$BUILD_DIR/generated" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 5 \
-  --version-name 2.0 \
+  --version-code 6 \
+  --version-name 2.0.1 \
   "$BUILD_DIR/compiled-res/res.zip"
 
 find "$PROJECT_DIR/app/src/main/java" "$BUILD_DIR/generated" -name '*.java' > "$BUILD_DIR/sources.txt"

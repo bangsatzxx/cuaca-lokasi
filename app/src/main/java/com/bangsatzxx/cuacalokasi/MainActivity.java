@@ -234,7 +234,7 @@ public class MainActivity extends Activity {
                 13, colMuted, false);
         subtitle.setPadding(0, dp(2), 0, 0);
         headerText.addView(subtitle);
-        Button themeButton = secondaryButton(dark ? "☀ Terang" : "☾ Gelap");
+        Button themeButton = secondaryButton(dark ? "☾ Gelap" : "☀ Terang");
         themeButton.setMinHeight(dp(40));
         headerRow.addView(themeButton, new LinearLayout.LayoutParams(dp(104), dp(42)));
         themeButton.setOnClickListener(new View.OnClickListener() {
@@ -418,7 +418,8 @@ public class MainActivity extends Activity {
         clearSub.setPadding(0, dp(4), 0, dp(10));
         clearSub.setLineSpacing(0, 1.3f);
         clearCard.addView(clearSub);
-        clearScoreText = text("-- / 100", 34, colAccent, true);
+        clearScoreText = text("-- / 100", 28, colAccent, true);
+        clearScoreText.setSingleLine(true);
         clearCard.addView(clearScoreText);
         clearScoreDetailText = text("Memuat data langit...", 14, colSubText, false);
         clearScoreDetailText.setPadding(0, dp(8), 0, 0);
@@ -2148,6 +2149,7 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        box.setMinimumHeight(dp(92));
         box.setBackground(rounded(colCardAlt, colBorder, 14));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -2161,6 +2163,7 @@ public class MainActivity extends Activity {
         TextView valueView = text("-", 16, colText, true);
         valueView.setPadding(0, dp(4), 0, 0);
         valueView.setLineSpacing(0, 1.2f);
+        valueView.setMinLines(2);
         box.addView(valueView);
         return valueView;
     }
